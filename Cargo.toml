@@ -1,0 +1,35 @@
+[package]
+name = "canonical"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# Optional but useful when running in the browser.
+console_error_panic_hook = { version = "0.1", optional = true }
+console_log = { version = "1", optional = true }
+log = { version = "0.4", optional = true }
+
+# Some Bevy derive macros expand to `bevy_ecs::...` paths, which requires a direct dependency.
+bevy_ecs = "0.18"
+
+[features]
+default = []
+web = ["dep:console_error_panic_hook", "dep:console_log", "dep:log"]
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+bevy = "0.18"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# Keep the wasm feature set lean to avoid pulling in native-only windowing backends.
+bevy = { version = "0.18", default-features = false, features = [
+    "default_app",
+    "bevy_winit",
+    "3d_bevy_render",
+    "webgl2",
+] }
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
