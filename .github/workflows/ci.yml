@@ -19,28 +19,11 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     container:
-      image: rust:1.90.0-bookworm
+      image: rust:1.92-bookworm
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Linux dependencies
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            file \
-            pkg-config \
-            libasound2-dev \
-            libudev-dev \
-            libwayland-dev \
-            libxkbcommon-dev \
-            libx11-dev \
-            libxcursor-dev \
-            libxi-dev \
-            libxrandr-dev \
-            libxinerama-dev \
-            libgl1-mesa-dev
 
       - name: Install Rust components
         run: rustup component add rustfmt clippy
@@ -64,7 +47,7 @@ jobs:
           key: ${{ runner.os }}-target-lint-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Check formatting
-        run: cargo fmt --all --check
+        run: cargo fmt -- --check
 
       - name: Run clippy
         run: cargo clippy --all-targets --all-features -- -D warnings
@@ -73,28 +56,11 @@ jobs:
     name: Test
     runs-on: ubuntu-latest
     container:
-      image: rust:1.90.0-bookworm
+      image: rust:1.92-bookworm
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Linux dependencies
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            file \
-            pkg-config \
-            libasound2-dev \
-            libudev-dev \
-            libwayland-dev \
-            libxkbcommon-dev \
-            libx11-dev \
-            libxcursor-dev \
-            libxi-dev \
-            libxrandr-dev \
-            libxinerama-dev \
-            libgl1-mesa-dev
 
       - name: Cache cargo registry
         uses: actions/cache@v4
@@ -115,34 +81,17 @@ jobs:
           key: ${{ runner.os }}-target-test-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Run tests
-        run: cargo test
+        run: cargo test --workspace
 
   build:
     name: Build
     runs-on: ubuntu-latest
     container:
-      image: rust:1.90.0-bookworm
+      image: rust:1.92-bookworm
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Linux dependencies
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            file \
-            pkg-config \
-            libasound2-dev \
-            libudev-dev \
-            libwayland-dev \
-            libxkbcommon-dev \
-            libx11-dev \
-            libxcursor-dev \
-            libxi-dev \
-            libxrandr-dev \
-            libxinerama-dev \
-            libgl1-mesa-dev
 
       - name: Cache cargo registry
         uses: actions/cache@v4
@@ -163,16 +112,16 @@ jobs:
           key: ${{ runner.os }}-target-build-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build release
-        run: cargo build --release
+        run: cargo build --release --workspace
 
       - name: Check binary
         run: |
           ls -lh target/release/canonical
           file target/release/canonical
 
-      - name: Upload artifacts
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: canonical-linux-binary
+          name: canonical
           path: target/release/canonical
           if-no-files-found: error
