@@ -68,30 +68,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build release
-        run: cargo build --release --workspace
+      - name: Install wasm32 target
+        run: rustup target add wasm32-unknown-unknown
 
-      - name: Package binary
+      - name: Install Trunk
+        run: cargo install trunk --locked
+
+      - name: Build WASM bundle
+        run: trunk build --release
+
+      - name: Package
         run: |
           set -euo pipefail
 
           VERSION="${{ needs.create-release.outputs.version }}"
-          BASE="canonical-v${VERSION}-x86_64-linux-gnu"
-          ARCHIVE="${BASE}.tar.gz"
-          CHECKSUM="${BASE}.sha256"
+          ARCHIVE="canonical-v${VERSION}-wasm.tar.gz"
+          CHECKSUM="canonical-v${VERSION}-wasm.sha256"
 
-          tar czf "target/release/${ARCHIVE}" \
-            -C target/release canonical
+          tar czf "${ARCHIVE}" -C dist .
+          sha256sum "${ARCHIVE}" > "${CHECKSUM}"
 
-          sha256sum target/release/canonical > "target/release/${CHECKSUM}"
+          mkdir -p release-assets
+          mv "${ARCHIVE}" "${CHECKSUM}" release-assets/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release-assets
-          path: |
-            target/release/canonical-v${{ needs.create-release.outputs.version }}-x86_64-linux-gnu.tar.gz
-            target/release/canonical-v${{ needs.create-release.outputs.version }}-x86_64-linux-gnu.sha256
+          path: release-assets/*
           if-no-files-found: error
 
   upload:
